@@ -154,6 +154,24 @@ try {
             $db->prepare('INSERT OR REPLACE INTO docs (col, id, data, updated) VALUES (?, ?, ?, ?)')->execute(['manuals', $id, json_encode($doc, JSON_UNESCAPED_UNICODE), gmdate('c')]);
             out(['ok' => true, 'size' => $doc['pdfSize']]);
 
+        case 'manual_thumb':
+            // Small JPEG of a manual's Location page, for the map check in Leads
+            $id = (string)($in['id'] ?? '');
+            if (!preg_match('/^[a-z0-9][a-z0-9-]{0,79}$/', $id)) fail('Bad manual id');
+            $raw = base64_decode((string)($in['data'] ?? ''), true);
+            if ($raw === false || strlen($raw) > 1500000 || substr($raw, 0, 3) !== "\xFF\xD8\xFF") fail('Bad picture');
+            $dir = __DIR__ . '/data/manuals/thumbs';
+            if (!is_dir($dir)) mkdir($dir, 0750, true);
+            file_put_contents("$dir/$id.jpg", $raw, LOCK_EX);
+            $now = gmdate('c');
+            $st = $db->prepare('SELECT data FROM docs WHERE col = ? AND id = ?'); $st->execute(['manuals', $id]);
+            if (($row = $st->fetchColumn()) !== false) {
+                $doc = json_decode($row, true) ?: [];
+                $doc['thumbAt'] = $now; $doc['thumbPage'] = (int)($in['page'] ?? 0);
+                $db->prepare('UPDATE docs SET data = ?, updated = ? WHERE col = ? AND id = ?')->execute([json_encode($doc, JSON_UNESCAPED_UNICODE), $now, 'manuals', $id]);
+            }
+            out(['ok' => true, 'thumbAt' => $now]);
+
         case 'drive_pdf':
             // Fetch a PDF that's shared "anyone with the link" on Google Drive (by its file id) and hand it
             // back to the signed-in user, so a manual from the team's Drive folder can be updated here.
