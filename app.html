@@ -2851,7 +2851,7 @@ async function mUploadPdf(id,blob,fileName,name,onp){
 /* A small picture of the Location page, saved next to the PDF so the map check shows every manual at once */
 async function mThumbSave(id,bytes){
   await mLibs();const pdf=await window.pdfjsLib.getDocument({data:bytes.slice()}).promise;
-  const f=await mLocPageNo(pdf);const pn=f?f.pn:Math.min(2,pdf.numPages);const p=await pdf.getPage(pn);
+  let f=null;try{f=await mLocPageNo(pdf)}catch(e){}const pn=f?f.pn:Math.min(2,pdf.numPages);const p=await pdf.getPage(pn);
   const vp=p.getViewport({scale:560/p.getViewport({scale:1}).width});const cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
   await p.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
   const r=await fetch("api.php?action=manual_thumb",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Requested-With":"fetch"},body:JSON.stringify({id,page:pn,data:cv.toDataURL("image/jpeg",0.8).split(",")[1]})});
