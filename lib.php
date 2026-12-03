@@ -93,6 +93,8 @@ function vl_slack_set($url) {
 // The key is made in Vivixo (Workspace > Vivistays Leads) and pasted in the app (Guest manuals >
 // Vivixo maps). Kept in data/vivixo-key.txt (never in GitHub, never served).
 const VL_VIVIXO_URL = 'https://app.vivixo.io/v1/leads-link/home-map';
+// Door codes (3 Dec 2026): a code changed in a manual here is sent to the home in Vivixo, so it is typed once.
+const VL_VIVIXO_CODES_URL = 'https://app.vivixo.io/v1/leads-link/home-codes';
 function vl_vivixo_file() { return __DIR__ . '/data/vivixo-key.txt'; }
 function vl_vivixo_key() { $f = vl_vivixo_file(); return is_file($f) ? trim((string)@file_get_contents($f)) : ''; }
 function vl_vivixo_set($key) {
@@ -102,9 +104,9 @@ function vl_vivixo_set($key) {
     file_put_contents(vl_vivixo_file(), $key, LOCK_EX);
     @chmod(vl_vivixo_file(), 0600);
 }
-// One home's map to Vivixo. Returns [http status, decoded reply].
-function vl_vivixo_put($payload) {
-    $ch = curl_init(VL_VIVIXO_URL);
+// One home's map (or, with the codes address, its door codes) to Vivixo. Returns [http status, decoded reply].
+function vl_vivixo_put($payload, $url = VL_VIVIXO_URL) {
+    $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_CUSTOMREQUEST => 'PUT',
         CURLOPT_RETURNTRANSFER => true,

@@ -2946,6 +2946,8 @@ async function mSave(m,what){
   const log=(m.log||[]).slice(-29);log.push({at:new Date().toISOString(),by:window.VL_USER||"",what});
   await db.collection("manuals").doc(m.id).update({sections:m.sections,updated:new Date().toISOString(),log});
   m.log=log;mDirty=null;toast("Saved. Updating the manual…");
+  // The door code goes to the home in Vivixo too, so it is changed in one place (3 Dec 2026).
+  vxCodesOne(m).then(r=>{if(r&&r.changed)toast("Code updated in Vivixo")}).catch(e=>{if(!/Add the Vivixo key first|No code to send/.test(e.message||""))toast("Vivixo didn't take the code: "+(e.message||e))});
 }
 
 /* ---------- Vivixo maps (22 Nov 2026): each manual's Location picture, sent to the guest page ----------
@@ -2981,6 +2983,16 @@ async function vxLoad(){if(vx||vxBusy==="load")return;vxBusy="load";try{vx=await
 async function vxSave(key){vxBusy="Saving…";render();try{vx=await licApi("vivixo_settings",{key});vxKey="";toast(key?"Vivixo key saved":"Vivixo key removed")}catch(e){toast(e.message)}vxBusy="";render()}
 // m.vivixoName: the home's name in Vivixo when it differs from the manual's ("1 Baronet" for "1 Baronet Park").
 async function vxSendOne(m){const map=await mMapPicture(await mTplPdf(m));return licApi("vivixo_map",{home:m.vivixoName||m.name,...map})}
+// A manual's door codes for Vivixo: every code box, with the title of the page it sits on.
+function vxCodesOf(m){return mFields(m).codes.map(c=>({title:c.title,value:String(c.value||"").trim()})).filter(c=>c.value)}
+async function vxCodesOne(m){const codes=vxCodesOf(m);if(!codes.length)return null;return licApi("vivixo_codes",{home:m.vivixoName||m.name,codes})}
+async function vxSendCodes(list){
+  const todo=list.filter(m=>vxCodesOf(m).length);if(!todo.length){toast("No codes to send");return}
+  vxReport={sent:[],failed:[],total:todo.length};
+  for(const m of todo){vxBusy="Sending "+(vxReport.sent.length+vxReport.failed.length+1)+" of "+todo.length+"…";render();
+    try{await vxCodesOne(m);vxReport.sent.push(m.name)}catch(e){vxReport.failed.push({name:m.name,why:e.message||String(e)})}}
+  vxBusy="";render();toast(vxReport.sent.length+" code"+(vxReport.sent.length===1?"":"s")+" sent to Vivixo");
+}
 async function vxSend(list){
   const todo=list.filter(m=>m.pdfAt);if(!todo.length)return;
   vxReport={sent:[],failed:[],total:todo.length};
@@ -2995,11 +3007,12 @@ function vxCard(m0){
     h("input",{type:"password",value:vxKey,placeholder:"vlk_…",autocomplete:"off",oninput:e=>{vxKey=e.target.value.trim()}})));
   const btns=h("div",{class:"btns"},h("button",{class:"btn",disabled:busy,onclick:()=>{if(vxKey)vxSave(vxKey)}},"Save key"),
     vx.linked?h("button",{class:"btn primary",disabled:busy,onclick:()=>vxSend(m0?[m0]:manuals)},m0?"Send this map to Vivixo":"Send all maps to Vivixo"):null,
+    vx.linked?h("button",{class:"btn",disabled:busy,onclick:()=>vxSendCodes(m0?[m0]:manuals)},m0?"Send this code to Vivixo":"Send all codes to Vivixo"):null,
     vx.linked?h("button",{class:"btn link small",disabled:busy,onclick:()=>{if(confirm("Remove the Vivixo key from Leads?"))vxSave("")}},"Remove key"):null);
   const rep=vxReport?h("div",{},h("p",{class:"small",text:vxReport.sent.length+" of "+vxReport.total+" sent"+(vxReport.failed.length?", "+vxReport.failed.length+" not sent:":".")}),
     ...vxReport.failed.map(f=>h("p",{class:"muted small",text:f.name+": "+f.why}))):null;
-  return h("div",{class:"card"},h("div",{class:"cardhead"},h("h3",{text:"Vivixo maps"}),h("span",{class:"muted small",text:vxBusy&&vxBusy!=="load"?vxBusy:vx.linked?"Linked":"Not linked"})),
-    h("p",{class:"muted small",text:"Sends each manual's map picture and its map buttons to the guest page in Vivixo, matched by property name."}),keyRow,btns,rep);
+  return h("div",{class:"card"},h("div",{class:"cardhead"},h("h3",{text:"Vivixo"}),h("span",{class:"muted small",text:vxBusy&&vxBusy!=="load"?vxBusy:vx.linked?"Linked":"Not linked"})),
+    h("p",{class:"muted small",text:"Sends each manual's map and door code to its home in Vivixo, matched by property name. A code saved here updates Vivixo by itself."}),keyRow,btns,rep);
 }
 
 function mAllCard(list){

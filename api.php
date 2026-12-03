@@ -452,6 +452,22 @@ try {
             if ($code !== 200) fail($r['error']['message'] ?? ('Vivixo answered ' . $code), $code >= 400 && $code < 500 ? 400 : 502);
             out(['ok' => true, 'homeName' => $r['homeName'] ?? $home]);
 
+        case 'vivixo_codes':
+            // One home's door codes (from its manual) to Vivixo, each with the title of the page it sits on.
+            if (vl_vivixo_key() === '') fail('Add the Vivixo key first');
+            $home = trim((string)($in['home'] ?? ''));
+            $codes = [];
+            foreach ((array)($in['codes'] ?? []) as $c) {
+                $v = trim((string)($c['value'] ?? ''));
+                if ($v === '' || mb_strlen($v) > 60) continue;
+                $codes[] = ['title' => mb_substr(trim((string)($c['title'] ?? '')), 0, 200), 'value' => $v];
+                if (count($codes) >= 12) break;
+            }
+            if ($home === '' || !$codes) fail('No code to send');
+            [$code, $r] = vl_vivixo_put(['home' => $home, 'codes' => $codes], VL_VIVIXO_CODES_URL);
+            if ($code !== 200) fail($r['error']['message'] ?? ('Vivixo answered ' . $code), $code >= 400 && $code < 500 ? 400 : 502);
+            out(['ok' => true, 'homeName' => $r['homeName'] ?? $home, 'changed' => !empty($r['changed'])]);
+
         case 'prefs_resend':
             require_once __DIR__ . '/prefs.php';
             $id = id_ok($in['id'] ?? '');
