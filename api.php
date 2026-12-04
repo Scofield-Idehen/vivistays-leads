@@ -463,8 +463,13 @@ try {
                 $codes[] = ['title' => mb_substr(trim((string)($c['title'] ?? '')), 0, 200), 'value' => $v];
                 if (count($codes) >= 12) break;
             }
-            if ($home === '' || !$codes) fail('No code to send');
-            [$code, $r] = vl_vivixo_put(['home' => $home, 'codes' => $codes], VL_VIVIXO_CODES_URL);
+            $wifi = null;
+            $net = trim((string)($in['wifi']['network'] ?? ''));
+            if ($net !== '') $wifi = ['network' => mb_substr($net, 0, 100), 'password' => mb_substr(trim((string)($in['wifi']['password'] ?? '')), 0, 100)];
+            if ($home === '' || (!$codes && !$wifi)) fail('No code to send');
+            $body = ['home' => $home, 'codes' => $codes];
+            if ($wifi) $body['wifi'] = $wifi;
+            [$code, $r] = vl_vivixo_put($body, VL_VIVIXO_CODES_URL);
             if ($code !== 200) fail($r['error']['message'] ?? ('Vivixo answered ' . $code), $code >= 400 && $code < 500 ? 400 : 502);
             out(['ok' => true, 'homeName' => $r['homeName'] ?? $home, 'changed' => !empty($r['changed'])]);
 

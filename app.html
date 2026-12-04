@@ -2985,13 +2985,15 @@ async function vxSave(key){vxBusy="Saving…";render();try{vx=await licApi("vivi
 async function vxSendOne(m){const map=await mMapPicture(await mTplPdf(m));return licApi("vivixo_map",{home:m.vivixoName||m.name,...map})}
 // A manual's door codes for Vivixo: every code box, with the title of the page it sits on.
 function vxCodesOf(m){return mFields(m).codes.map(c=>({title:c.title,value:String(c.value||"").trim()})).filter(c=>c.value)}
-async function vxCodesOne(m){const codes=vxCodesOf(m);if(!codes.length)return null;return licApi("vivixo_codes",{home:m.vivixoName||m.name,codes})}
+// And its Wi-Fi (4 Dec 2026): it fills the home's Wi-Fi name and password in Vivixo.
+function vxWifiOf(m){const w=m.wifi||{};const network=String(w.network||"").trim();return network?{network,password:String(w.password||"").trim()}:null}
+async function vxCodesOne(m){const codes=vxCodesOf(m),wifi=vxWifiOf(m);if(!codes.length&&!wifi)return null;return licApi("vivixo_codes",{home:m.vivixoName||m.name,codes,...(wifi?{wifi}:{})})}
 async function vxSendCodes(list){
-  const todo=list.filter(m=>vxCodesOf(m).length);if(!todo.length){toast("No codes to send");return}
+  const todo=list.filter(m=>vxCodesOf(m).length||vxWifiOf(m));if(!todo.length){toast("No codes or Wi-Fi to send");return}
   vxReport={sent:[],failed:[],total:todo.length};
   for(const m of todo){vxBusy="Sending "+(vxReport.sent.length+vxReport.failed.length+1)+" of "+todo.length+"…";render();
     try{await vxCodesOne(m);vxReport.sent.push(m.name)}catch(e){vxReport.failed.push({name:m.name,why:e.message||String(e)})}}
-  vxBusy="";render();toast(vxReport.sent.length+" code"+(vxReport.sent.length===1?"":"s")+" sent to Vivixo");
+  vxBusy="";render();toast("Codes and Wi-Fi sent to Vivixo for "+vxReport.sent.length+" home"+(vxReport.sent.length===1?"":"s"));
 }
 async function vxSend(list){
   const todo=list.filter(m=>m.pdfAt);if(!todo.length)return;
@@ -3007,7 +3009,7 @@ function vxCard(m0){
     h("input",{type:"password",value:vxKey,placeholder:"vlk_…",autocomplete:"off",oninput:e=>{vxKey=e.target.value.trim()}})));
   const btns=h("div",{class:"btns"},h("button",{class:"btn",disabled:busy,onclick:()=>{if(vxKey)vxSave(vxKey)}},"Save key"),
     vx.linked?h("button",{class:"btn primary",disabled:busy,onclick:()=>vxSend(m0?[m0]:manuals)},m0?"Send this map to Vivixo":"Send all maps to Vivixo"):null,
-    vx.linked?h("button",{class:"btn",disabled:busy,onclick:()=>vxSendCodes(m0?[m0]:manuals)},m0?"Send this code to Vivixo":"Send all codes to Vivixo"):null,
+    vx.linked?h("button",{class:"btn",disabled:busy,onclick:()=>vxSendCodes(m0?[m0]:manuals)},m0?"Send code and Wi-Fi to Vivixo":"Send all codes and Wi-Fi to Vivixo"):null,
     vx.linked?h("button",{class:"btn link small",disabled:busy,onclick:()=>{if(confirm("Remove the Vivixo key from Leads?"))vxSave("")}},"Remove key"):null);
   const rep=vxReport?h("div",{},h("p",{class:"small",text:vxReport.sent.length+" of "+vxReport.total+" sent"+(vxReport.failed.length?", "+vxReport.failed.length+" not sent:":".")}),
     ...vxReport.failed.map(f=>h("p",{class:"muted small",text:f.name+": "+f.why}))):null;
@@ -3437,6 +3439,7 @@ async function wifiSave(m,network,password){
   try{
     await db.collection("manuals").doc(m.id).update({wifi:{network,password,sure:true},updated:new Date().toISOString(),log});
     m.wifi={network,password,sure:true};m.log=log;wifiEdit=null;toast("WiFi saved for "+m.name+". Updating the manual…");render();
+    vxCodesOne(m).then(r=>{if(r&&r.changed)toast("WiFi updated in Vivixo")}).catch(e=>{if(!/Add the Vivixo key first|No code to send/.test(e.message||""))toast("Vivixo didn't take the WiFi: "+(e.message||e))});
   }catch(e){toast("Couldn't save WiFi: "+(e.message||e));return}
   await mUpdatePdf(m,false,{auto:true,house:false});
 }
