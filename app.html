@@ -2412,7 +2412,7 @@ function newsletterView(){
    Change a lock code or a link here, then "Update the PDF" rebuilds that page inside the
    manual in this browser (pdf.js + html2canvas + pdf-lib) and downloads the new file.
    Lock codes live only in this private database, never in the public code. */
-let manuals=[],mSel=null,mQuery="",mBusy="",mDirty=null,mShowWording=false,mCacheInfo={};
+let manuals=[],mSel=null,mQuery="",mBusy="",mDirty=null,mShowWording=false,mCacheInfo={},mPdfErr={};
 let vx=null,vxBusy="",vxKey="",vxReport=null;
 const M_LIBS={
   pdflib:"https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js",
@@ -2511,7 +2511,10 @@ async function mBuildPdf(m,file){
     // keep the header navigation links, drop the old body links
     const keep=[];const ann=page.node.Annots();
     if(ann)for(let i=0;i<ann.size();i++){const ref=ann.get(i),a=doc.context.lookup(ref);const R=a&&a.lookup(PDFName.of("Rect"));
-      if(!R)continue;const ys=[R.get(1).asNumber(),R.get(3).asNumber()];if(H-Math.max(...ys)<297)keep.push(ref)}
+      if(!R)continue;
+      // some PDFs store the link box numbers indirectly, so look each one up before reading it (fix 7 Dec 2026)
+      let ys;try{ys=[1,3].map(k=>{let v=R.get?R.get(k):null;v=v&&doc.context.lookup(v)||v;return v&&v.asNumber?v.asNumber():Number(v&&v.numberValue!=null?v.numberValue:v)})}catch(e){ys=[NaN]}
+      if(ys.some(isNaN)||H-Math.max(...ys)<297)keep.push(ref)}
     page.node.set(PDFName.of("Contents"),doc.context.obj([]));
     page.drawImage(img,{x:0,y:0,width:W,height:H});
     for(const l of links)keep.push(doc.context.register(doc.context.obj({Type:"Annot",Subtype:"Link",Rect:[l.x1,H-l.bot,l.x2,H-l.top],Border:[0,0,0],A:{Type:"Action",S:"URI",URI:PDFString.of(l.url)}})));
@@ -2827,8 +2830,9 @@ async function mUpdatePdf(m,forcePick,opts={}){
     const cur=manuals.find(x=>x.id===m.id)||m;
     const log=(cur.log||m.log||[]).slice(-29);log.push({at:new Date().toISOString(),by:window.VL_USER||"",what:"PDF updated: "+did.join(" + ")});
     await db.collection("manuals").doc(m.id).update({log});
+    delete mPdfErr[m.id];
     toast(m.name+" manual updated ("+did.join(" + ")+")"+(fs<11?", text shrunk slightly to fit":"")+(skip.length?". Not done: "+skip.join(", "):""));
-  }catch(e){console.error(e);toast((e&&e.message)||"Couldn't build the PDF")}
+  }catch(e){console.error(e);mPdfErr[m.id]=(e&&e.message)||"Couldn't build the PDF";toast("The PDF was NOT updated: "+mPdfErr[m.id])}
   mBusy="";render();
 }
 
@@ -3526,6 +3530,7 @@ function manualsView(){
       m0.pdfAt?h("button",{class:"btn",onclick:()=>mDownload(m0)},"Download PDF"):null,
       h("button",{class:"btn link",disabled:!!mBusy,onclick:()=>mUpdatePdf(m,true)},"Rebuild from another PDF file"),
       h("button",{class:"btn link",onclick:()=>{mShowWording=!mShowWording;render()}},mShowWording?"Hide wording":"Edit wording")),
+    mPdfErr[m0.id]?h("p",{class:"small warn",style:"font-weight:600",text:"The saved code or link is NOT in the PDF yet: the last update failed ("+mPdfErr[m0.id]+"). Press \"Update the PDF\" to try again."}):null,
     h("p",{class:"muted small",text:m0.pdfAt?"Current PDF saved "+new Date(m0.pdfAt).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(m0.pdfBy?" by "+m0.pdfBy:"")+(m0.pdfSize?" · "+(m0.pdfSize/1048576).toFixed(1)+" MB":"")+". Saving a code, link or WiFi change updates the manual automatically. \"Update the PDF\" redoes it by hand.":"No PDF saved for this property yet. Upload it with \"Upload manual PDFs\" above, or press \"Update the PDF\" and pick the file."}),
     mShowWording?mWording(m,touch):null,
     h("h3",{text:"Preview"}),mPreview(m),
