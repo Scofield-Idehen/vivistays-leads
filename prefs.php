@@ -27,7 +27,12 @@ const PREF_FIELDS = [
 ];
 // Per-property changes, keyed by the Guesty listing nickname (case doesn't matter). Empty by default.
 // Example:  '22 Aberlady' => ['cot' => ['hide' => true], 'bed' => ['options' => ['As listed', 'Sofa bed made up']]],
-const PREF_PROPERTY_OVERRIDES = [];
+const PREF_PROPERTY_OVERRIDES = [
+    // 1 Baronet: zip & link beds, so the guest picks one setup for the whole house.
+    '1 Baronet' => ['bed' => ['type' => 'select', 'default' => '3 king size beds',
+        'options' => ['3 king size beds', '2 king size beds, 2 single beds', '1 king size bed, 4 single beds', '6 single beds'],
+        'note' => 'Choose how you\'d like the beds set up for your stay.']],
+];
 const PREF_RATE_PER_HOUR = 10;     // form submissions per visitor (IP) per hour
 const PREF_DIGEST_FROM = 8;        // morning digest: first UK hour it may go out ...
 const PREF_DIGEST_UNTIL = 20;      // ... and the hour it stops trying (wide: GitHub runs the cron only a few times a day)
