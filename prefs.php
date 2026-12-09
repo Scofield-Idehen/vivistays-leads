@@ -18,17 +18,15 @@ if (!defined('VL_APP')) {
 // are left out of the Slack message.  always: always shown in Slack when answered.  short: Slack label.
 const PREF_FIELDS = [
     'bed'      => ['label' => 'Bed setup', 'short' => 'Beds', 'type' => 'beds', 'default' => 'As listed', 'max_rooms' => 8,
-                   'options' => ['As listed', 'Super king bed', 'King bed', 'Double bed', 'Single beds', 'Super king split into 2 single beds', 'Bunk beds', 'Sofa bed made up'],
-                   'note' => 'Pick a setup for each bedroom. Only where the property has these options: we can split a super king into 2 singles; double beds can\'t be split.'],
+                   'options' => ['As listed', 'Super king bed', 'King bed', 'Single beds', 'Super king split into 2 single beds', 'Sofa bed made up'],
+                   'note' => 'Pick a setup for each bedroom. Only where the property has these options: we can split a super king into 2 singles.'],
     'cot'      => ['label' => 'Cot needed', 'short' => 'Cot', 'type' => 'yesno', 'default' => 'No'],
     'highchair'=> ['label' => 'Highchair needed', 'short' => 'Highchair', 'type' => 'yesno', 'default' => 'No'],
-    'dog'      => ['label' => 'Travelling with a dog', 'short' => 'Dog', 'type' => 'yesno', 'default' => 'No',
-                   'note' => 'Only where the property is pet-friendly.'],
     'notes'    => ['label' => 'Anything else the team should know?', 'short' => 'Note', 'type' => 'textarea', 'max' => 500,
                    'placeholder' => 'e.g. celebrating a birthday, arriving by train, allergies'],
 ];
 // Per-property changes, keyed by the Guesty listing nickname (case doesn't matter). Empty by default.
-// Example:  '22 Aberlady' => ['dog' => ['hide' => true], 'bed' => ['options' => ['As listed', 'Sofa bed made up']]],
+// Example:  '22 Aberlady' => ['cot' => ['hide' => true], 'bed' => ['options' => ['As listed', 'Sofa bed made up']]],
 const PREF_PROPERTY_OVERRIDES = [];
 const PREF_RATE_PER_HOUR = 10;     // form submissions per visitor (IP) per hour
 const PREF_DIGEST_FROM = 8;        // morning digest: first UK hour it may go out ...
