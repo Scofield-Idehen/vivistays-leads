@@ -36,6 +36,9 @@ const PREF_PROPERTY_OVERRIDES = [
     '8 Stonebank' => ['bed' => ['type' => 'select', 'default' => '3 king size beds, 2 single beds',
         'options' => ['3 king size beds, 2 single beds', '3 king size beds, 1 super king bed'],
         'note' => 'Choose how you\'d like the beds set up for your stay.']],
+    '12 Mallard Walk' => ['bed' => ['type' => 'select', 'default' => '1 king size bed, 1 double bed, 1 single bed',
+        'options' => ['1 king size bed, 1 double bed, 1 single bed', '2 single beds, 1 double bed, 1 single bed'],
+        'note' => 'Choose how you\'d like the beds set up for your stay.']],
 ];
 const PREF_RATE_PER_HOUR = 10;     // form submissions per visitor (IP) per hour
 const PREF_DIGEST_FROM = 8;        // morning digest: first UK hour it may go out ...
