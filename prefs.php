@@ -32,6 +32,10 @@ const PREF_PROPERTY_OVERRIDES = [
     '1 Baronet' => ['bed' => ['type' => 'select', 'default' => '3 king size beds',
         'options' => ['3 king size beds', '2 king size beds, 2 single beds', '1 king size bed, 4 single beds', '6 single beds'],
         'note' => 'Choose how you\'d like the beds set up for your stay.']],
+    // 8 Stonebank: 3 king bedrooms; bedroom 4's two singles can be put together as a super king.
+    '8 Stonebank' => ['bed' => ['type' => 'select', 'default' => '3 king size beds, 2 single beds',
+        'options' => ['3 king size beds, 2 single beds', '3 king size beds, 1 super king bed'],
+        'note' => 'Choose how you\'d like the beds set up for your stay.']],
 ];
 const PREF_RATE_PER_HOUR = 10;     // form submissions per visitor (IP) per hour
 const PREF_DIGEST_FROM = 8;        // morning digest: first UK hour it may go out ...
